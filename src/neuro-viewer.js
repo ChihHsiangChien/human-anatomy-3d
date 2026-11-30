@@ -493,6 +493,20 @@ export function createNeuroViewer({ container, lang = 'zh-Hant', initialPage = '
     structureStates.clear();
   }
 
+  function initDefaultStructureStates(pageId) {
+    const pageDef = SYSTEM_PAGES[pageId] || SYSTEM_PAGES.nervous;
+    const nervousDefaultCategories = new Set(['brain', 'spinalCord', 'silhouette']);
+    structureStates.clear();
+    for (const item of pageDef.structures) {
+      const defaultVisible = pageId === 'nervous'
+        ? nervousDefaultCategories.has(item.category)
+        : true;
+      structureStates.set(item.id, defaultVisible);
+    }
+  }
+
+  initDefaultStructureStates(currentPageId);
+
   function populateSystemScene(pageId) {
     const pageDef = SYSTEM_PAGES[pageId] || SYSTEM_PAGES.nervous;
     currentPageId = pageId;
@@ -501,8 +515,8 @@ export function createNeuroViewer({ container, lang = 'zh-Hant', initialPage = '
 
     clearRootScene();
 
+    initDefaultStructureStates(pageId);
     for (const item of activeStructures) {
-      structureStates.set(item.id, true);
       meshesByStructureId.set(item.id, []);
     }
 
@@ -628,6 +642,11 @@ export function createNeuroViewer({ container, lang = 'zh-Hant', initialPage = '
           addStructureMesh(silhouetteItem, `silhouette_${mName}`, geo, mat);
         }
       }
+    }
+
+    // Sync initial mesh visibility (e.g. nervous defaults to brain + spinal cord + silhouette)
+    for (const item of activeStructures) {
+      syncMeshVisibility(item.id);
     }
 
     // Apply default camera view for this system page

@@ -89,6 +89,11 @@ const EN = Object.freeze({
   '僅功能分區': 'Functional Areas Only',
   '顯示大腦功能分區 3D 標示': 'Show 3D functional brain labels',
   '大腦功能分區圖譜配色': 'Functional cortical map colors',
+  '快速顯示切換': 'Quick Layer Toggles',
+  '脊柱': 'Spine',
+  '脊髓': 'Spinal Cord',
+  '腦神經': 'Cranial Nerves',
+  '脊神經': 'Spinal Nerves',
 
   // Document and start screen
   '3D anatomy camera｜互動 3D 解剖相機': '3D anatomy camera | Interactive 3D anatomy in your camera',

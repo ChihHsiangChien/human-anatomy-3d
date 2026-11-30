@@ -36,6 +36,7 @@ const loadingText = document.getElementById('loading-text');
 
 const brandMainTitle = document.querySelector('.brand-main-title');
 const brandSubTitle = document.querySelector('.brand-sub-title');
+const quickLayersSection = document.querySelector('.quick-layers-section');
 const brainModeSection = document.querySelector('.brain-mode-section');
 
 const sidebar = document.getElementById('neuro-sidebar');
@@ -118,7 +119,31 @@ if (inspectorHideBtn) {
       if (checkbox) checkbox.checked = false;
       viewer.toggleStructure(currentSelectedStructure.id, false);
       viewer.selectStructure(null);
+      syncQuickLayerCheckboxes();
     }
+  });
+}
+
+function syncStructureCheckboxes() {
+  document.querySelectorAll('input[data-structure-id]').forEach(cb => {
+    const id = cb.getAttribute('data-structure-id');
+    cb.checked = viewer.isStructureVisible(id);
+  });
+}
+
+function syncQuickLayerCheckboxes() {
+  const pageConfig = SYSTEM_PAGES[currentPageId] || SYSTEM_PAGES.nervous;
+  document.querySelectorAll('input[data-quick-category]').forEach(cb => {
+    const catId = cb.getAttribute('data-quick-category');
+    const catStructures = pageConfig.structures.filter(s => s.category === catId);
+    if (catStructures.length === 0) {
+      cb.checked = false;
+      cb.indeterminate = false;
+      return;
+    }
+    const visibleCount = catStructures.filter(s => viewer.isStructureVisible(s.id)).length;
+    cb.checked = visibleCount > 0;
+    cb.indeterminate = visibleCount > 0 && visibleCount < catStructures.length;
   });
 }
 
@@ -169,6 +194,7 @@ function renderStructureHierarchy(pageId) {
         if (cb) cb.checked = true;
         viewer.toggleStructure(s.id, true);
       }
+      syncQuickLayerCheckboxes();
     });
 
     const btnNone = document.createElement('button');
@@ -181,6 +207,7 @@ function renderStructureHierarchy(pageId) {
         if (cb) cb.checked = false;
         viewer.toggleStructure(s.id, false);
       }
+      syncQuickLayerCheckboxes();
     });
 
     groupActions.appendChild(btnAll);
@@ -207,6 +234,7 @@ function renderStructureHierarchy(pageId) {
       cb.setAttribute('data-structure-id', item.id);
       cb.addEventListener('change', () => {
         viewer.toggleStructure(item.id, cb.checked);
+        syncQuickLayerCheckboxes();
       });
 
       const colorDot = document.createElement('span');
@@ -285,12 +313,20 @@ function updatePageUI(pageId, historyMode = 'replace') {
     if (presetLabels[presetKey]) {
       btn.textContent = presetLabels[presetKey];
     }
-    btn.classList.toggle('active', presetKey === 'all');
+    btn.classList.toggle('active', !isNervous && presetKey === 'all');
   });
 
-  // Show Brain Hemispheres section only when on nervous page
+  // Show Quick Layer Toggles & Brain Hemispheres sections only when on nervous page
+  if (quickLayersSection) {
+    quickLayersSection.hidden = !isNervous;
+  }
   if (brainModeSection) {
     brainModeSection.hidden = !isNervous;
+  }
+  if (isNervous) {
+    document.querySelectorAll('.brain-mode-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-brain-mode') === 'anatomical');
+    });
   }
 
   // Update back-view button label dynamically
@@ -301,6 +337,7 @@ function updatePageUI(pageId, historyMode = 'replace') {
 
   // Re-render structure hierarchy
   renderStructureHierarchy(currentPageId);
+  syncQuickLayerCheckboxes();
 
   // Sync top controls
   if (ghostBonesCheckbox) ghostBonesCheckbox.checked = viewer.getGhostBones();
@@ -367,15 +404,23 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
     const preset = btn.getAttribute('data-preset');
     viewer.applyPreset(preset);
 
-    // Sync all checkboxes
-    document.querySelectorAll('input[data-structure-id]').forEach(cb => {
-      const id = cb.getAttribute('data-structure-id');
-      cb.checked = viewer.isStructureVisible(id);
-    });
+    syncStructureCheckboxes();
+    syncQuickLayerCheckboxes();
 
     if (ghostBonesCheckbox) {
       ghostBonesCheckbox.checked = viewer.getGhostBones();
     }
+  });
+});
+
+// Quick Layer Toggles (Skull, Spine, Brain, Spinal Cord, Cranial Nerves, Spinal Nerves)
+document.querySelectorAll('input[data-quick-category]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    const catId = cb.getAttribute('data-quick-category');
+    if (!catId) return;
+    viewer.toggleCategory(catId, cb.checked);
+    syncStructureCheckboxes();
+    syncQuickLayerCheckboxes();
   });
 });
 
@@ -423,11 +468,9 @@ document.querySelectorAll('.brain-mode-btn').forEach(btn => {
     const mode = btn.getAttribute('data-brain-mode');
     viewer.setBrainPartitionMode(mode);
 
-    // Sync all structure checkboxes and pins toggle
-    document.querySelectorAll('input[data-structure-id]').forEach(cb => {
-      const id = cb.getAttribute('data-structure-id');
-      cb.checked = viewer.isStructureVisible(id);
-    });
+    // Sync all structure checkboxes, quick layer toggles, and pins toggle
+    syncStructureCheckboxes();
+    syncQuickLayerCheckboxes();
     const showPins = viewer.getShowBrainPins();
     if (calloutPinsCheckbox) calloutPinsCheckbox.checked = showPins;
     if (brainPinsCheckbox) brainPinsCheckbox.checked = showPins;

@@ -142,4 +142,38 @@ test.describe('Human Anatomy 3D Organ System Pages', () => {
     await expect(sidebar).toHaveClass(/collapsed/);
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('nervous system defaults to anatomical brain regions + brain & spinal cord only, and quick layer toggles work', async ({ page }) => {
+    await page.goto('/?page=nervous', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#loading-overlay.fade-out', { state: 'attached', timeout: 25000 });
+
+    // Default brain partition mode is anatomical (not functional)
+    await expect(page.locator('.brain-mode-btn[data-brain-mode="anatomical"]')).toHaveClass(/active/);
+    await expect(page.locator('.brain-mode-btn[data-brain-mode="both"]')).not.toHaveClass(/active/);
+
+    // Functional brain area checkboxes are unchecked by default, anatomical brain lobes are checked
+    await expect(page.locator('input[data-structure-id="frontalLobe"]')).toBeChecked();
+    await expect(page.locator('input[data-structure-id="funcMotor"]')).not.toBeChecked();
+
+    // Quick layer toggles: only brain and spinalCord are checked by default
+    await expect(page.locator('.quick-layers-section')).toBeVisible();
+    await expect(page.locator('input[data-quick-category="skull"]')).not.toBeChecked();
+    await expect(page.locator('input[data-quick-category="spine"]')).not.toBeChecked();
+    await expect(page.locator('input[data-quick-category="brain"]')).toBeChecked();
+    await expect(page.locator('input[data-quick-category="spinalCord"]')).toBeChecked();
+    await expect(page.locator('input[data-quick-category="cranialNerves"]')).not.toBeChecked();
+    await expect(page.locator('input[data-quick-category="peripheralNerves"]')).not.toBeChecked();
+
+    // Toggling skull quick checkbox ON checks skull in hierarchy
+    await page.locator('input[data-quick-category="skull"]').check();
+    await expect(page.locator('input[data-structure-id="cranium"]')).toBeChecked();
+
+    // Toggling brain quick checkbox OFF unchecks frontalLobe in hierarchy
+    await page.locator('input[data-quick-category="brain"]').uncheck();
+    await expect(page.locator('input[data-structure-id="frontalLobe"]')).not.toBeChecked();
+
+    // Switching to another system page hides the nervous-specific quick layer section
+    await page.click('a.system-page-tab[data-system-page="circulatory"]');
+    await expect(page.locator('.quick-layers-section')).toBeHidden();
+  });
 });

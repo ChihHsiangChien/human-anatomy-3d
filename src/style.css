@@ -566,6 +566,24 @@ ul { list-style: none; }
   flex: 1;
 }
 
+/* Quick Layer Toggles Grid */
+.quick-layers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 10px;
+}
+.quick-layer-item {
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  background: var(--control);
+  border: 1px solid var(--line);
+  transition: background-color var(--m-in) var(--ease), border-color var(--m-in) var(--ease);
+}
+.quick-layer-item:hover {
+  background: var(--control-hover);
+  border-color: var(--line-strong);
+}
+
 /* Brain Hemisphere & Partition Segmented Selectors */
 .hemi-seg {
   display: grid;
